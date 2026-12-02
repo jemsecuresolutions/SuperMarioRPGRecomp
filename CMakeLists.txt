@@ -68,6 +68,8 @@ add_executable(SuperMarioRPGSNESRecomp
     ${SMRPG_GEN_SOURCES}
     src/mods/smrpg_coverage_plugin.c
     src/mods/smrpg_widescreen_plugin.c
+    src/mods/smrpg_clay_plugin.c
+    src/smrpg_clay_filter.c
     src/sdl_main.c
     src/smrpg_runtime.c
     src/smrpg_renderer.c)
@@ -100,6 +102,9 @@ if(BUILD_TESTING)
     add_executable(smrpg_renderer_test tests/renderer_test.c)
     target_include_directories(smrpg_renderer_test PRIVATE src ${SNESRECOMP_RUNNER_INCLUDE_DIRS})
     add_test(NAME smrpg_renderer COMMAND smrpg_renderer_test)
+    add_executable(smrpg_clay_test tests/clay_filter_test.c src/smrpg_clay_filter.c)
+    target_include_directories(smrpg_clay_test PRIVATE src)
+    add_test(NAME smrpg_clay COMMAND smrpg_clay_test)
 endif()
 # Hosts include "desktop/sdl_compat.h" rather than <SDL.h> so both majors build.
 snesrecomp_target_sdl(SuperMarioRPGSNESRecomp)

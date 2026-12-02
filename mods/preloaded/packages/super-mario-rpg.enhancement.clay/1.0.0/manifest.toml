@@ -1,0 +1,45 @@
+format_version = 1
+id = "super-mario-rpg.enhancement.clay"
+version = "1.0.0"
+name = "Clay Remastered (Experimental)"
+author = "SMRPG fork contributors"
+description = "Presentation-only edge-aware upscaling and soft color transitions. Original gameplay and saves are unchanged."
+license = "PolyForm-Noncommercial-1.0.0"
+resolver = "declarative"
+save_compatibility = "shared"
+
+[[target]]
+game_id = "super-mario-rpg-us"
+rom_sha256 = "740646f3535bfb365ca44e70d46ab433467b142bd84010393070bd0b141af853"
+
+[[feature]]
+id = "clay"
+name = "Clay Remastered (Experimental)"
+description = "Smooth pixel diagonals and subtle color steps with a 3x intermediate framebuffer. Ctrl+F12 compares with the original during play."
+group = "Display"
+default_enabled = false
+
+[[option]]
+feature = "clay"
+id = "strength"
+label = "Smoothing strength"
+description = "Choose how strongly to soften pixel corners."
+group = "Display"
+type = "choice"
+default = "balanced"
+
+[[option.choice]]
+value = "soft"
+label = "Soft"
+
+[[option.choice]]
+value = "balanced"
+label = "Balanced"
+
+[[option.choice]]
+value = "strong"
+label = "Strong"
+
+[[plugin]]
+feature = "clay"
+id = "super-mario-rpg.clay"

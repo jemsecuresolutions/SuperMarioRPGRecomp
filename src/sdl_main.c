@@ -1,5 +1,8 @@
 #include "smrpg_runtime.h"
 #include "smrpg_renderer.h"
+#include "smrpg_clay_filter.h"
+int smrpg_clay_enabled(void);
+int smrpg_clay_strength(void);
 
 #include "common_rtl.h"
 #include "cpu_trace.h"
@@ -799,6 +802,10 @@ int main(int argc, char **argv) {
 
   int running = 1;
   int paused = 0;
+  int clay = smrpg_clay_enabled();
+  int clay_dirty = 1;
+  SDL_Texture *clay_texture = NULL;
+  uint8_t *clay_pixels = NULL;
   Uint64 state_feedback_until = 0;
   long frames = 0;
   long auto_close_frames = 0;
@@ -817,6 +824,12 @@ int main(int argc, char **argv) {
          * right member for each major. */
         const SDL_Keycode key = SNESRECOMP_SDL_EVENT_KEY(event);
         const Uint16 mod = (Uint16)SNESRECOMP_SDL_EVENT_MOD(event);
+        if (key == SDLK_F12 && (mod & KMOD_CTRL)) {
+          clay = !clay;
+          clay_dirty = 1;
+          fprintf(stderr, "[smrpg] Clay Remastered: %s\n", clay ? "on" : "off");
+          continue;
+        }
         if (key >= SDLK_F1 && key <= SDLK_F12) {
           int slot = (int)(key - SDLK_F1);
           perform_state_action(window, (mod & KMOD_SHIFT) != 0, slot,
@@ -871,11 +884,34 @@ int main(int argc, char **argv) {
       SDL_UpdateTexture(texture, &update_rect, pixels,
                         logical_width * kBytesPerPixel);
       frames++;
+      clay_dirty = 1;
     }
     if (paused && logical_width != previous_width) {
       SmrpgRendererDraw(pixels, logical_width * kBytesPerPixel, logical_width);
       SDL_Rect update_rect = {0, 0, logical_width, kFrameHeight};
       SDL_UpdateTexture(texture, &update_rect, pixels, logical_width * kBytesPerPixel);
+      clay_dirty = 1;
+    }
+
+    if (clay && !clay_texture) {
+      clay_pixels = malloc((size_t)kSmrpgRenderWidth * kFrameHeight * 4 * 9);
+      if (clay_pixels) clay_texture = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB8888,
+          SDL_TEXTUREACCESS_STREAMING, kSmrpgRenderWidth * SMRPG_CLAY_SCALE,
+          kFrameHeight * SMRPG_CLAY_SCALE);
+      if (!clay_texture) {
+        free(clay_pixels); clay_pixels = NULL; clay = 0;
+        fprintf(stderr, "[smrpg] Clay texture unavailable; using original renderer.\n");
+      } else {
+        snesrecomp_sdl_set_texture_linear(clay_texture, true);
+        snesrecomp_sdl_set_texture_opaque(clay_texture);
+        clay_dirty = 1;
+      }
+    }
+    if (clay && clay_dirty) {
+      smrpg_clay_filter(pixels, logical_width, kFrameHeight, clay_pixels, smrpg_clay_strength());
+      SDL_Rect rect = {0,0,logical_width*SMRPG_CLAY_SCALE,kFrameHeight*SMRPG_CLAY_SCALE};
+      SDL_UpdateTexture(clay_texture,&rect,clay_pixels,rect.w*4);
+      clay_dirty = 0;
     }
 
     SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -890,7 +926,8 @@ int main(int argc, char **argv) {
     }
     SDL_Rect destination = {(output_width - draw_width) / 2, (output_height - draw_height) / 2,
                             draw_width, draw_height};
-    snesrecomp_sdl_render_texture(renderer, texture, &source, &destination);
+    if (clay) { source.w *= SMRPG_CLAY_SCALE; source.h *= SMRPG_CLAY_SCALE; }
+    snesrecomp_sdl_render_texture(renderer, clay ? clay_texture : texture, &source, &destination);
     SDL_RenderPresent(renderer);
     pace_frame(&next_frame_counter, frame_counters);
     if (auto_close_frames > 0 && frames >= auto_close_frames) running = 0;
@@ -918,6 +955,8 @@ int main(int argc, char **argv) {
   SDL_CloseAudioDevice(audio);
 #endif
   if (pad) SDL_GameControllerClose(pad);
+  if (clay_texture) SDL_DestroyTexture(clay_texture);
+  free(clay_pixels);
   SDL_DestroyTexture(texture);
   SDL_DestroyRenderer(renderer);
   SDL_DestroyWindow(window);
