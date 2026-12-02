@@ -38,8 +38,9 @@ list(REMOVE_ITEM SNESRECOMP_RUNNER_SOURCES
     "${SNESRECOMP_ROOT}/runner/src/snes_osd.c"
     "${SNESRECOMP_ROOT}/runner/src/host_report.c")
 
-# The headless host keeps its own host_report stubs: it links no SDL, and
-# host_report.c includes desktop/sdl_compat.h.
+# The headless host keeps its own host_report stubs. Shared runner diagnostics
+# now use SDL for timing even in headless mode; link the configured backend below.
+# No window or audio device is needed by the headless host.
 add_executable(SuperMarioRPGSNESRecompHeadless
     ${SNESRECOMP_RUNNER_SOURCES}
     ${SMRPG_GEN_SOURCES}
@@ -54,9 +55,8 @@ add_executable(SuperMarioRPGSNESRecompHeadless
 # stubs in sdl_main.c, which meant no crash reports at all - and, because the
 # stub was inlined at -O3, the version string was dropped from the binary.
 #
-# It also takes the REAL keybinds.c, for the same reason: the headless host
-# links no SDL, so it can't carry a keyboard-scancode module, but the desktop
-# host does link SDL and previously had its OWN hardcoded scancode->button
+# It also takes the REAL keybinds.c: the headless host does not need keyboard
+# input, while the desktop host previously had its OWN hardcoded scancode->button
 # table in sdl_main.c that ignored keybinds.ini entirely -- the launcher's
 # Controls page (recomp-ui, a separately-prefixed recompui_keybinds_* copy of
 # this same file) could edit and save that file, but the game never read it
@@ -103,6 +103,7 @@ if(BUILD_TESTING)
 endif()
 # Hosts include "desktop/sdl_compat.h" rather than <SDL.h> so both majors build.
 snesrecomp_target_sdl(SuperMarioRPGSNESRecomp)
+snesrecomp_target_sdl(SuperMarioRPGSNESRecompHeadless)
 recomp_target_launcher_ui(SuperMarioRPGSNESRecomp CONSOLE snes)
 
 snesrecomp_target_mod_catalog(SuperMarioRPGSNESRecomp
