@@ -2,4 +2,7 @@ schema = 1
 identity_file = "rom_identity.txt"
 cfg_roots = true
 no_host_root_scan = true
+# The historical SMRPG coverage manifest predates embedded ROM identities.
+# The SDK verifies rom_identity.txt before binding it to this exact ROM.
+bind_legacy_profiles = true
 profiles = ["tier2_coverage.json"]
