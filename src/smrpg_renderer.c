@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include "smrpg_renderer.h"
 
 #include <limits.h>
@@ -585,6 +586,28 @@ static void actors(int extra, int width) {
         .palette = r[0x1b] & 7,
         .priority = (((r[9] & 64 ? r[0x45] : r[9]) >> 4) & 3) * 4 + 2,
         .mirror = (r[0x15] & 128) != 0};
+    /* Opt-in discovery log for authoring HD sprite replacements. The ROM
+     * graphics/animation binding and mold identify artwork, not a transient
+     * actor slot. Keep mirror and palette separate for the asset author. */
+    if (getenv("SMRPG_HD_DISCOVERY")) {
+      static struct { unsigned graphics, animation, mold, palette; } seen[4096];
+      static unsigned seen_count;
+      unsigned mold = read16(entry, 0), j;
+      for (j = 0; j < seen_count; ++j)
+        if (seen[j].graphics == art.graphics && seen[j].animation == art.animation &&
+            seen[j].mold == mold && seen[j].palette == art.palette) break;
+      if (j == seen_count && seen_count < 4096) {
+        seen[j].graphics = art.graphics; seen[j].animation = art.animation;
+        seen[j].mold = mold; seen[j].palette = art.palette; ++seen_count;
+        FILE *log = fopen("hd-actor-discovery.tsv", "a");
+        if (log) {
+          fprintf(log, "%06x\t%06x\t%04x\t%u\t%04x\t%d\t%d\t%d\n",
+                  art.graphics, art.animation, mold, art.palette, slots[i],
+                  art.x, art.y, (int)art.mirror);
+          fclose(log);
+        }
+      }
+    }
     actor_mold(&art, read16(entry, 0), extra, width);
     ++stats.actors;
   }
